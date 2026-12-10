@@ -52,6 +52,7 @@ details summary{cursor:pointer;font-weight:600}
   <button id="ts">Lưu mẫu</button> <button id="tr">Dùng mẫu mặc định</button>
   <p id="st"></p></details>
 </div>
+<p style="text-align:center;font-size:11px;color:var(--mu);margin:18px 0 6px">Phiên bản v4 · 10/12/2026</p>
 </main>
 <script type="application/json" id="dat">{"rows": [{"code": "VIG-1010-GM", "name": "Gạch Matt (GM)", "brand": "Viglacera", "line": "BST Viglacera", "size": "100x100", "area": "Cần Thơ - An Giang - Cà Mau", "retail": 405000, "tb": 318000, "ktb": 328000, "t1": 310000, "t2": 315000, "disc_tb": "Từ 20m² = 5000\nTừ 100m² = 10000\nTừ 250m² = 15000", "disc_ktb": "Từ 100m² = 2%\nThanh toán tiền mặt = 1%", "disc_t1": "Từ 100m² = 8000\nDoanh số từ 500 triệu/tháng = 1%", "disc_t2": "Thanh toán tiền mặt = 2%", "promo": "", "promo_tb": "Hỗ trợ 1 bộ mẫu trưng bày miễn phí.", "promo_ktb": "", "promo_t1": "", "promo_t2": "", "exp": "31/12/2026", "pack": "1 thùng = 2 viên = 2m² ~ 43kg", "img": ""}, {"code": "PRM-6060-VG", "name": "Gạch lát nền Vân Gỗ Sồi", "brand": "Prime", "line": "Men bóng", "size": "60x60", "area": "Cần Thơ - Hậu Giang", "retail": 310000, "tb": 232000, "ktb": 246000, "t1": 220000, "t2": 226000, "disc_tb": "Từ 50m² = 3%", "disc_ktb": "", "disc_t1": "Thanh toán tiền mặt = 5000", "disc_t2": "", "promo": "Tặng 3 bao keo dán gạch cho mỗi 20m².", "promo_tb": "", "promo_ktb": "", "promo_t1": "", "promo_t2": "", "exp": "31/12/2026", "pack": "1 thùng = 4 viên = 1,44m²", "img": ""}, {"code": "DT-60120-XM", "name": "Gạch Khổ Lớn Vân Xi Măng", "brand": "Đồng Tâm", "line": "Matt", "size": "60x120", "area": "", "retail": 560000, "tb": 425000, "ktb": 448000, "t1": 405000, "t2": 415000, "disc_tb": "Doanh số từ 300 triệu/quý = 2%", "disc_ktb": "", "disc_t1": "", "disc_t2": "", "promo": "", "promo_tb": "", "promo_ktb": "", "promo_t1": "", "promo_t2": "", "exp": "", "pack": "", "img": ""}], "imgs": {}, "tpl": {}}</script>
 <script>
@@ -132,7 +133,7 @@ function actions(t){
   const bp=makeImg(t);bp.catch(()=>{});
   const fname="tin-nhan-"+(curCode||"tin")+".png";
   const mkb=(lb,fn)=>{const b=mk("button","cp",lb);b.style.cssText="padding:11px 4px;font-size:14px";
-    b.onclick=async()=>{try{await fn(b)}catch(e){if(e&&e.name==="AbortError")return;b.textContent="Lỗi: "+((e&&e.name)||"?");setTimeout(()=>{b.textContent=lb},3500)}};return b};
+    b.onclick=async()=>{try{await fn(b)}catch(e){if(e&&e.name==="AbortError")return;b.textContent="Lỗi: "+((e&&e.name)||"?")+" "+String((e&&e.message)||"").slice(0,40);setTimeout(()=>{b.textContent=lb},6000)}};return b};
   const note=(b,tx,lb)=>{b.textContent=tx;b.classList.add("ok");setTimeout(()=>{b.textContent=lb;b.classList.remove("ok")},1800)};
   let blob=null;bp.then(x=>{blob=x}).catch(()=>{});
   const sh=mkb("Chia sẻ ảnh",async b=>{const bl=blob||await bp;const f=new File([bl],fname,{type:"image/png"});
