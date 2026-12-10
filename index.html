@@ -677,7 +677,7 @@ function line(label,val,cls,copyTxt){
   const r=mk("div","row"),l=mk("div");l.appendChild(mk("small","",label));l.appendChild(mk("b",cls||"",val));
   const b=mk("button","cp","Sao chép");b.onclick=()=>copy(copyTxt!=null?copyTxt:val,b);r.append(l,b);return r;
 }
-const DEF="{ten} {kichthuoc} - {thuonghieu} 🌈\n**Phạm vi bán lẻ:** [do]{phamvi}[/]\n🍒 **Khuyến nghị Bán lẻ** [xanh]không thấp hơn[/]: **{giale}**\n\n👉 Giá cửa hàng nhận kho: [do]{giakho}[/]\n\n{chietkhau}\n\n{khuyenmai}\n⏰ Áp dụng đến hết **{hanapdung}**\n📦 Đóng gói: {donggoi}";
+const DEF="{ten} {kichthuoc} - {thuonghieu} 🌈\n**Phạm vi bán lẻ:** [do]{phamvi}[/]\n🍒 **Khuyến nghị Bán lẻ** [xanh]không thấp hơn[/]: **{giale}**\n\n👉 Giá cửa hàng nhận kho: [do]{giakho}[/]\n\n{khuyenmai}\n\n{chietkhau}\n⏰ Áp dụng đến hết **{hanapdung}**\n📦 Đóng gói: {donggoi}";
 function fmtMuc(m){m=m.trim();return /^\d[\d.,]*$/.test(m)?Number(m.replace(/[.,]/g,"")).toLocaleString("vi-VN")+"đ/m²":m}
 function parseDisc(t){return String(t||"").split(/\n|;/).map(s=>s.trim()).filter(Boolean).map(s=>{const i=s.indexOf("=");if(i<0)return{c:s,m:"",raw:""};const r=s.slice(i+1).trim();return{c:s.slice(0,i).trim(),m:fmtMuc(r),raw:r}})}
 function refPrice(d,base){if(!base||norm(d.c).includes("doanh so"))return null;const r=d.raw;if(/%/.test(r)){const x=parseFloat(r.replace(",","."));return isNaN(x)?null:Math.round(base*(1-x/100))}
@@ -688,7 +688,7 @@ function compose(p,g,mode){
   const V={ten:p.name,kichthuoc:[p.size,p.line].filter(Boolean).join(" "),thuonghieu:p.brand,dong:p.line,ma:p.code,
     giale:p.retail!==""&&p.retail!=null?money(p.retail)+"/m²":"",giakho:p[g]!==""&&p[g]!=null?money(p[g])+"/m²":"",
     chietkhau:ds.length?"[xanh]CHIẾT KHẤU:[/]\n"+ds.map(d=>"💥 **"+d.c+"**"+(d.m?": Chiết khấu [do]"+d.m+"[/]":"")).join("\n"):"",
-    khuyenmai:p["promo_"+g]||p.promo||"",phamvi:p.area,donggoi:p.pack,hanapdung:p.exp};
+    khuyenmai:(p["promo_"+g]||p.promo)?"[xanh]CHƯƠNG TRÌNH KHUYẾN MÃI:[/]\n"+(p["promo_"+g]||p.promo):"",phamvi:p.area,donggoi:p.pack,hanapdung:p.exp};
   const out=[];
   (tpl[g]||DEF).split("\n").forEach(l=>{const ks=[...l.matchAll(/\{(\w+)\}/g)].map(m=>m[1]);
     if(mode==="info"&&(ks.includes("khuyenmai")||ks.includes("chietkhau")))return;
