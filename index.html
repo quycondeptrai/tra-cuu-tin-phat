@@ -132,10 +132,13 @@ function actions(t){
   const bp=makeImg(t);bp.catch(()=>{});
   const fname="tin-nhan-"+(curCode||"tin")+".png";
   const mkb=(lb,fn)=>{const b=mk("button","cp",lb);b.style.cssText="padding:11px 4px;font-size:14px";
-    b.onclick=async()=>{try{await fn(b)}catch(e){if(e&&e.name==="AbortError")return;flash(b,false,lb)}};return b};
+    b.onclick=async()=>{try{await fn(b)}catch(e){if(e&&e.name==="AbortError")return;b.textContent="Lỗi: "+((e&&e.name)||"?");setTimeout(()=>{b.textContent=lb},3500)}};return b};
   const note=(b,tx,lb)=>{b.textContent=tx;b.classList.add("ok");setTimeout(()=>{b.textContent=lb;b.classList.remove("ok")},1800)};
-  const sh=mkb("Chia sẻ ảnh",async b=>{const bl=await bp;const f=new File([bl],fname,{type:"image/png"});
-    if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
+  let blob=null;bp.then(x=>{blob=x}).catch(()=>{});
+  const sh=mkb("Chia sẻ ảnh",async b=>{const bl=blob||await bp;const f=new File([bl],fname,{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f]})}
+      catch(e){if(e&&e.name==="AbortError")return;if(e&&e.name==="NotAllowedError"){await saveFile(fname,bl,"image/png");note(b,"Đã lưu ảnh ✓","Chia sẻ ảnh");return}throw e}}
     else{await saveFile(fname,bl,"image/png");note(b,"Đã lưu ảnh ✓","Chia sẻ ảnh")}});
   const sv=mkb("Lưu ảnh",async b=>{await saveFile(fname,await bp,"image/png");note(b,"Đã lưu ✓","Lưu ảnh")});
   const cp=mkb("Sao chép nội dung",b=>copyRich(t,b,"Sao chép nội dung"));
