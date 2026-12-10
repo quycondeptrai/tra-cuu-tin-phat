@@ -104,7 +104,43 @@ async function copyRich(t,b,lb){const h=toHtml(t).replace(/\n/g,"<br>");let ok=f
   try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([strip(t)],{type:"text/plain"})})]);ok=true}catch(e){
     try{const d=document.createElement("div");d.innerHTML=h;d.style.cssText="position:fixed;left:-9999px;top:0";document.body.appendChild(d);const r=document.createRange();r.selectNodeContents(d);const s=getSelection();s.removeAllRanges();s.addRange(r);ok=document.execCommand("copy");s.removeAllRanges();d.remove()}catch(_){}}
   flash(b,ok,lb)}
-function twoCopy(msg,lb){const lab=lb||"Sao chép có định dạng";const a=mk("button","cp",lab);a.style.cssText="width:100%;margin-top:8px;padding:11px;font-size:15px";a.onclick=()=>copyRich(msg,a,lab);return a}
+let curCode="";
+const RED="#d32f2f",GRN="#16a34a",INK="#1b2430";
+function segs(t){const out=[];let b=false,c=INK;
+  t.split("\n").forEach(l=>{const row=[];const re=/(\*\*|\[do\]|\[xanh\]|\[\/\])/g;let last=0,m;const push=s=>{if(s)row.push({t:s,b,c})};
+    while((m=re.exec(l))){push(l.slice(last,m.index));last=re.lastIndex;
+      if(m[1]==="**")b=!b;else if(m[1]==="[do]")c=RED;else if(m[1]==="[xanh]")c=GRN;else c=INK}
+    push(l.slice(last));out.push(row)});return out}
+function makeImg(t){return new Promise((res,rej)=>{
+  const S=2,W=720,P=32,FS=28,LH=42,maxX=W-P;
+  const f=b=>(b?"700 ":"400 ")+FS+'px system-ui,-apple-system,"Segoe UI",Roboto,"Noto Color Emoji",sans-serif';
+  const mc=document.createElement("canvas").getContext("2d");const ops=[];let y=P;
+  segs(t).forEach(row=>{
+    if(!row.length){y+=LH*0.5;return}
+    let x=P;y+=LH;
+    row.forEach(sg=>{mc.font=f(sg.b);
+      sg.t.split(/(\s+)/).forEach(w=>{if(!w)return;const wd=mc.measureText(w).width;
+        if(x+wd>maxX&&x>P&&w.trim()){x=P;y+=LH}
+        if(x===P&&!w.trim())return;
+        ops.push({w,x,y,font:f(sg.b),c:sg.c});x+=wd})})});
+  const H=Math.ceil(y+P);const cv=document.createElement("canvas");cv.width=W*S;cv.height=H*S;
+  const c=cv.getContext("2d");c.scale(S,S);c.fillStyle="#fff";c.fillRect(0,0,W,H);c.textBaseline="alphabetic";
+  ops.forEach(o=>{c.font=o.font;c.fillStyle=o.c;c.fillText(o.w,o.x,o.y-10)});
+  cv.toBlob(b=>b?res(b):rej(new Error("Không tạo được ảnh")),"image/png")})}
+function actions(t){
+  const w=mk("div");w.style.cssText="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px";
+  const bp=makeImg(t);bp.catch(()=>{});
+  const fname="tin-nhan-"+(curCode||"tin")+".png";
+  const mkb=(lb,fn)=>{const b=mk("button","cp",lb);b.style.cssText="padding:11px 4px;font-size:14px";
+    b.onclick=async()=>{try{await fn(b)}catch(e){if(e&&e.name==="AbortError")return;flash(b,false,lb)}};return b};
+  const note=(b,tx,lb)=>{b.textContent=tx;b.classList.add("ok");setTimeout(()=>{b.textContent=lb;b.classList.remove("ok")},1800)};
+  const sh=mkb("Chia sẻ ảnh",async b=>{const bl=await bp;const f=new File([bl],fname,{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
+    else{await saveFile(fname,bl,"image/png");note(b,"Đã lưu ảnh ✓","Chia sẻ ảnh")}});
+  const sv=mkb("Lưu ảnh",async b=>{await saveFile(fname,await bp,"image/png");note(b,"Đã lưu ✓","Lưu ảnh")});
+  const cp=mkb("Sao chép nội dung",b=>copyRich(t,b,"Sao chép nội dung"));
+  w.append(sh,sv,cp);return w}
+function twoCopy(msg){return actions(msg)}
 const PD=["ten","kichthuoc","thuonghieu","dong","ma","chietkhau","khuyenmai","hanapdung"];
 const PK=["ten","kichthuoc","thuonghieu","dong","ma","khuyenmai","hanapdung"];
 function richBox(t){const d=mk("div");d.innerHTML=toHtml(t);d.style.cssText="white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10px;font-size:15px;word-break:break-word";return d}
@@ -122,6 +158,7 @@ function render(){
   let p=m.length===1?m[0]:(sel&&m.find(r=>r.code===sel));
   if(!p){const c=mk("div","card");c.appendChild(mk("p","h","Chọn sản phẩm ("+m.length+")"));
     m.slice(0,30).forEach(r=>{const d=mk("div","sug",r.name);d.appendChild(mk("small","",[r.code,r.size,r.brand].filter(Boolean).join(" · ")));d.onclick=()=>{sel=r.code;render()};c.appendChild(d)});out.appendChild(c);return}
+  curCode=p.code;
   const gname=G.find(g=>g[0]===grp)[1];
   const title=[p.name,p.size,p.brand].filter(Boolean).join(" - ");
   const base=Number(String(p[grp]).replace(/[^\d.-]/g,""))||0;
@@ -151,11 +188,21 @@ function render(){
   const url=imgs[p.code]||p.img;
   const c3=mk("div","card");c3.appendChild(mk("p","h","Hình ảnh sản phẩm"));
   if(url){const im=mk("img","p");im.alt=title;im.src=url;c3.appendChild(im);
-    const b=mk("button","cp","Sao chép hình");b.onclick=async()=>{
-      try{const bl=await (await fetch(url)).blob();await navigator.clipboard.write([new ClipboardItem({[bl.type]:bl})]);b.textContent="Đã chép ✓";b.classList.add("ok");setTimeout(()=>{b.textContent="Sao chép hình";b.classList.remove("ok")},1400)}
-      catch(e){copy(new URL(url,location.href).href,b)}};
-    const b2=mk("button","cp","Sao chép link ảnh");b2.style.marginLeft="8px";b2.onclick=()=>copy(new URL(url,location.href).href,b2);
-    c3.append(b,b2)}
+    const abs=new URL(url,location.href).href;
+    const ib=fetch(url).then(r=>r.blob()).catch(()=>null);
+    const png=async()=>{const bl=await ib;if(!bl)return null;if(bl.type==="image/png")return bl;
+      const bm=await createImageBitmap(bl);const cv=document.createElement("canvas");cv.width=bm.width;cv.height=bm.height;cv.getContext("2d").drawImage(bm,0,0);
+      return await new Promise(r=>cv.toBlob(r,"image/png"))};
+    const wrap=mk("div");wrap.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px";
+    const b1=mk("button","cp","Chia sẻ ảnh"),b2=mk("button","cp","Sao chép ảnh");
+    [b1,b2].forEach(b=>b.style.cssText="padding:11px 4px;font-size:14px");
+    b1.onclick=async()=>{try{const bl=await ib;
+        if(bl){const ext=(bl.type.split("/")[1]||"jpg").replace("jpeg","jpg");const f=new File([bl],"hinh-"+p.code+"."+ext,{type:bl.type});
+          if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}
+        if(navigator.share){await navigator.share({url:abs});return}
+        copy(abs,b1)}catch(e){if(!(e&&e.name==="AbortError"))copy(abs,b1)}};
+    b2.onclick=async()=>{try{const bl=await png();if(!bl)throw 0;await navigator.clipboard.write([new ClipboardItem({"image/png":bl})]);flash(b2,true,"Sao chép ảnh")}catch(e){copy(abs,b2)}};
+    wrap.append(b1,b2);c3.appendChild(wrap)}
   else c3.appendChild(mk("div","msg","Chưa có hình ảnh."));
   out.appendChild(c3);
 }
